@@ -9,10 +9,20 @@ let
   reaper = pkgs.reaper.overrideAttrs (old: {
     patchelfFlags = [ "--page-size" "65536" ];
   });
+
+  # Haskell and Rust, and their language servers, from the same pinned
+  # nixpkgs as skg's container, so both build with the very same
+  # compilers. The file lives in the docker-typedb-rust submodule;
+  # bash/copy.sh puts it here in /etc/nixos.
+  toolchain = import ./docker-typedb-rust/toolchain.nix;
 in
 {
+  # The Rust standard library's source, for rust-analyzer.
+  environment.variables.RUST_SRC_PATH = "${toolchain.rustSrc}";
+
   environment.systemPackages =
-    with pkgs; [
+    toolchain.haskell ++ toolchain.rust ++ toolchain.editor ++
+    (with pkgs; [
 
       ### editors ###
       ###############
@@ -179,14 +189,9 @@ in
       #
       # ghc
       # haskellPackages.ghc_9_10_1 # failed
-      haskell.compiler.ghc9124
-      cabal-install
-      # The Haskell language server, for Eglot: M-. by scope, not name.
-      # Built for the GHC above only; for every GHC it takes far longer.
-      (haskell-language-server.override { supportedGhcVersions = [ "9124" ]; })
-      rustup # for rust
-      cargo  # for rust
-      rust-analyzer # Rust language server for Eglot/xref references
+      #
+      # GHC (9.12.4), cabal, HLS, rustc, cargo, rust-analyzer: from
+      # docker-typedb-rust/toolchain.nix (the 'toolchain' above).
 
       zlib
       zlib.dev
@@ -346,5 +351,5 @@ in
           tap-plugins
         ];
       })
-    ];
+    ]);
 }

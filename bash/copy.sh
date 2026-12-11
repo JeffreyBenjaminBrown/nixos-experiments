@@ -9,3 +9,9 @@ done
 # when nixos-rebuild reads from /etc/nixos.
 rm -rf /etc/nixos/custom-packages
 cp -r custom-packages /etc/nixos/custom-packages
+
+# Ship the Haskell and Rust toolchain that packages.nix imports, from
+# the docker-typedb-rust submodule (skg's container uses the same file).
+rm -rf /etc/nixos/docker-typedb-rust
+mkdir -p /etc/nixos/docker-typedb-rust
+cp docker-typedb-rust/toolchain.nix /etc/nixos/docker-typedb-rust/toolchain.nix

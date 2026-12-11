@@ -1,0 +1,3 @@
+[submodule "docker-typedb-rust"]
+	path = docker-typedb-rust
+	url = git@github.com:JeffreyBenjaminBrown/docker-typedb-rust.git
