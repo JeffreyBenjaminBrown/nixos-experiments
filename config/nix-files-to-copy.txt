@@ -3,3 +3,4 @@ emacs.nix
 packages.nix
 audio-configuration.nix
 monome.nix
+low-battery.nix

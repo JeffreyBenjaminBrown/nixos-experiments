@@ -79,8 +79,7 @@ in
       exiftool
       file # shows types of files
       go-mtpfs # to mount Android filesystem
-      kdePackages.dolphin # a file manager
-      lxqt.pcmanfm-qt     # a file manager
+      # dolphin # Instead using Thunar; see configuration.nix.
       # agrep # fuzzy search!
       ripgrep # "rg"
       psmisc # Tools that use the proc filesystem,
@@ -246,6 +245,7 @@ in
       libreoffice-stable
       unoconv # shell script for converting docs using libreoffice
       firefox
+      google-chrome # Widevine DRM included, for HBO Max etc
       spotify
       winetricks
       wineWow64Packages.staging
