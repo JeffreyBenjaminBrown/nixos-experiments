@@ -182,6 +182,9 @@ in
       # haskellPackages.ghc_9_10_1 # failed
       haskell.compiler.ghc9124
       cabal-install
+      # The Haskell language server, for Eglot: M-. by scope, not name.
+      # Built for the GHC above only; for every GHC it takes far longer.
+      (haskell-language-server.override { supportedGhcVersions = [ "9124" ]; })
       rustup # for rust
       cargo  # for rust
       rust-analyzer # Rust language server for Eglot/xref references
