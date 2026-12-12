@@ -1,5 +1,14 @@
 # Run this from the root of the repo.
 
+# packages.nix imports the docker-typedb-rust submodule's toolchain.nix.
+# A plain 'git pull' does not check the submodule out; copying the rest
+# without it would leave a config that cannot evaluate.
+if [ ! -f docker-typedb-rust/toolchain.nix ]; then
+    echo "docker-typedb-rust/toolchain.nix is missing. Run:" >&2
+    echo "  git submodule update --init docker-typedb-rust" >&2
+    exit 1
+fi
+
 for i in `cat config/nix-files-to-copy.txt`; do
     cp config/$i /etc/nixos/$i
 done
