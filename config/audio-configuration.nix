@@ -107,7 +107,10 @@ with pkgs; {
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;  # apps that use Pulse thereby use Pipewire
-    jack.enable = true;   # apps that use Jack thereby use Pipewire
+    # JACK programs run on PipeWire too, but each by its own wrapper
+    # (pwJack, in packages.nix): jack.enable, which did it for every
+    # program by setting LD_LIBRARY_PATH system-wide, is deprecated.
+    # The 'jack' settings in extraConfig, below, apply either way.
     wireplumber.enable = true; # session manager; tells PipeWire about ALSA devices
     extraConfig = {
       # The default JACK latency is 1024/48000.
