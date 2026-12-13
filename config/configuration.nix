@@ -70,6 +70,14 @@
 
   networking.hostName = "jbb-hp24-oled";
   networking.networkmanager.enable = true;
+  # NetworkManager runs a local DNS forwarder (dnsmasq), so /etc/resolv.conf
+  # says "nameserver 127.0.0.1" on every network. Docker copies resolv.conf
+  # into a container only when it starts; with the ISP's servers in it, a
+  # host-network container (docker-isolator's midi profile) lost DNS on every
+  # wifi change until restarted. 127.0.0.1 stays right: the forwarder follows
+  # the network. (Not systemd-resolved: given its 127.0.0.53 stub, Docker
+  # copies the upstream servers instead, which go stale the same way.)
+  networking.networkmanager.dns = "dnsmasq";
 
   services.printing.enable = true; # Enable CUPS
 
