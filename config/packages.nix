@@ -1,18 +1,54 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   # WORKAROUND (2026-11-11): nixpkgs' patchelf 0.19 corrupts Reaper's
   # binary, so it segfaults in the dynamic loader before main().
   # https://github.com/NixOS/nixpkgs/issues/576412
   # https://github.com/NixOS/nixpkgs/pull/584391 (this same fix, for nixpkgs)
-  # Once that PR is in your channel, delete this and use pkgs.reaper.
-  reaper = pkgs.reaper.overrideAttrs (old: {
-    patchelfFlags = [ "--page-size" "65536" ];
-  });
+  # Once that PR is in your channel, delete the overrideAttrs.
+  #
+  # Reaper is also built against PipeWire's libjack, not jack2's: see
+  # pwJack, below. (nixpkgs' reaper package offers this itself.)
+  reaper =
+    (pkgs.reaper.override { jackLibrary = pipewireJack; }).overrideAttrs (old: {
+      patchelfFlags = [ "--page-size" "65536" ];
+    });
+
+  # PipeWire's libjack, through which a JACK program runs on PipeWire,
+  # sharing the sound card with everything else, at the latency
+  # audio-configuration.nix sets for PipeWire's JACK.
+  pipewireJack = config.services.pipewire.package.jack;
+
+  # DRV, each of its programs run on PipeWire's JACK: what `pw-jack
+  # PROGRAM` does, built in. NixOS deprecates doing this for every
+  # program at once (services.pipewire.jack.enable, which set
+  # LD_LIBRARY_PATH system-wide), so each JACK program is wrapped here.
+  # A JACK program not wrapped looks for a jackd that is not running:
+  # run it with pw-jack.
+  pwJack = drv: pkgs.symlinkJoin {
+    name = "${drv.name}-pw-jack";
+    paths = [ drv ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      for f in $out/bin/*; do
+        wrapProgram "$f" --prefix LD_LIBRARY_PATH : "${pipewireJack}/lib"
+      done
+    '';
+  };
+
+  # Haskell and Rust, and their language servers, from the same pinned
+  # nixpkgs as skg's container, so both build with the very same
+  # compilers. The file lives in the docker-typedb-rust submodule;
+  # bash/copy.sh puts it here in /etc/nixos.
+  toolchain = import ./docker-typedb-rust/toolchain.nix;
 in
 {
+  # The Rust standard library's source, for rust-analyzer.
+  environment.variables.RUST_SRC_PATH = "${toolchain.rustSrc}";
+
   environment.systemPackages =
-    with pkgs; [
+    toolchain.haskell ++ toolchain.rust ++ toolchain.editor ++
+    (with pkgs; [
 
       ### editors ###
       ###############
@@ -79,8 +115,7 @@ in
       exiftool
       file # shows types of files
       go-mtpfs # to mount Android filesystem
-      kdePackages.dolphin # a file manager
-      lxqt.pcmanfm-qt     # a file manager
+      # dolphin # Instead using Thunar; see configuration.nix.
       # agrep # fuzzy search!
       ripgrep # "rg"
       psmisc # Tools that use the proc filesystem,
@@ -180,11 +215,9 @@ in
       #
       # ghc
       # haskellPackages.ghc_9_10_1 # failed
-      haskell.compiler.ghc9124
-      cabal-install
-      rustup # for rust
-      cargo  # for rust
-      rust-analyzer # Rust language server for Eglot/xref references
+      #
+      # GHC (9.12.4), cabal, HLS, rustc, cargo, rust-analyzer: from
+      # docker-typedb-rust/toolchain.nix (the 'toolchain' above).
 
       zlib
       zlib.dev
@@ -243,13 +276,17 @@ in
       libreoffice-stable
       unoconv # shell script for converting docs using libreoffice
       firefox
+      google-chrome # Widevine DRM included, for HBO Max etc
       spotify
       winetricks
       wineWow64Packages.staging
 
       #### audio, important ###
       #########################
-      a2jmidid
+      # JACK programs are wrapped to run on PipeWire's JACK (pwJack,
+      # above); Reaper is built against it.
+      pipewireJack # pw-jack, for a JACK program not wrapped here
+      (pwJack a2jmidid) # midi project: make-2-midi-inputs.sh
       # audacity # good for editing samples
       # Reaper is wrapped in systemd-run so it gets RT scheduling
       # (LimitRTPRIO=99, LimitMEMLOCK=infinity). On X11, KDE
@@ -282,13 +319,16 @@ in
       SDL2
       # carla # broken as of <2025-08-31 Sun>
       # jack_capture # record speaker output to file
-      qjackctl
+      (pwJack qjackctl) # midi project: the rig readmes' Graph view
       # cadence      # broken because jack_capture is
       flac
       sox
       ladspa-header
       faust # for Karya
-      supercollider-with-sc3-plugins
+      # sclang starts scsynth, which inherits the wrapper's library
+      # path; scsynth and scide are wrapped too. TidalCycles needs no
+      # more: it talks to SuperCollider (SuperDirt) over OSC.
+      (pwJack supercollider-with-sc3-plugins)
       vmpk # virtual MIDI keyboard
       # yabridge # run VSTs from Wine in a Linux-native VST host
       yabridgectl
@@ -343,5 +383,5 @@ in
           tap-plugins
         ];
       })
-    ];
+    ]);
 }

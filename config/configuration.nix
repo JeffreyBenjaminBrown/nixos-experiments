@@ -25,6 +25,7 @@
 
       ./packages.nix
       ./monome.nix
+      ./low-battery.nix
       # ./emacs.nix   # Emacs packages are imported from packages.nix, not here.
     ];
 
@@ -95,6 +96,18 @@
   #   nixpkgs.config.pulseaudio = true;
   services.xserver.desktopManager.xfce.enable = true;
   # sudo nixos-rebuild switch --profile-name XFCE_no_pulseaudio
+
+  # Thunar is the file manager.
+  # The terminal opened by F4 is set in Settings -> Default Applications.
+  programs.thunar = {
+    enable = true;
+    plugins = with pkgs.xfce; [
+      thunar-archive-plugin # right-click "Extract Here" (uses ark, from packages.nix)
+      thunar-volman         # handle USB sticks and drives
+    ];
+  };
+  services.gvfs.enable = true;    # trash, MTP phones, network shares
+  # services.tumbler.enable = true; # image and PDF thumbnails
 
   # Select internationalisation properties.
   i18n = {
